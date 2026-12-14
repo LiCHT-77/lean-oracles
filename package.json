@@ -1,0 +1,54 @@
+{
+  "name": "lean-oracles",
+  "version": "0.1.0",
+  "description": "Proof-backed Lean 4 laws and executable models for @tanstack/oracles",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "tanstack",
+    "oracles",
+    "lean4",
+    "formal-verification",
+    "property-based-testing",
+    "vitest"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "lean-oracles": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "lean",
+    "templates",
+    "skills",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"require('node:fs').chmodSync('dist/cli.js',0o755)\"",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "test:integration": "node tests/consumer.mjs",
+    "ci": "npm test && npm run test:integration"
+  },
+  "peerDependencies": {
+    "@tanstack/oracles": "0.0.7",
+    "vitest": "^4.1.0",
+    "fast-check": "^4.0.0"
+  },
+  "devDependencies": {
+    "@tanstack/oracles": "0.0.7",
+    "@types/node": "22.20.8",
+    "fast-check": "4.11.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lean Laws for TanStack Oracles"
+  short_description: "Lean の仕様と証明を正本にして TanStack Oracles で実装を検査します"
+  default_prompt: "$lean-oracles を使い、合意済みの仕様を Lean の law として証明し、TanStack Oracles で実装を検査してください。"
