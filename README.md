@@ -176,7 +176,7 @@ oracleProperty({
 
 ## エージェント用スキルとソース版
 
-[lean-oracles](skills/lean-oracles/SKILL.md) は、根拠の確認、定式化、証明、履歴設計、校正、反例の再現、変異検査の手順を扱います。npm 配布物にも同梱しています。
+[lean-oracles](skills/lean-oracles/SKILL.md) は、law を 1 件追加する手順を扱います。npm 配布物にも同梱しています。
 
 ソース版では `npm ci` と `npm run ci` で単体テストと統合テストを実行します。統合テストは毎回 `npm pack` し、別の npm プロジェクトにインストールして、正常系、証明の失敗、古い生成物、未実行の law、再現、変異検査を確認します。`npm pack` で配布用の tgz を作成できます。ライセンスは利用者が未指定のため `UNLICENSED` としています。
 

@@ -1,30 +1,107 @@
 ---
 name: lean-oracles
-description: Lean 4 を正本にした law の開発手順です。段階の順序と通過条件、変更の種類別の入口、報告の区別を扱います。lean-oracles を使う開発、既存の oracleProperty の Lean 化、仕様変更、反例の再現、証明と生成物のずれ、未実行の law、oracle-gaps の調査で使用してください。Use for the development process of proof-backed TanStack Oracles laws.
+description: lean-oracles に law を 1 件追加する手順です。Lean での定義、generate、oracleProperty への登録、verify を扱います。law の追加、既存の oracleProperty の Lean 化、生成物のずれ、未実行の law の対応で使用してください。Use to add a proof-backed law to a lean-oracles project.
 ---
 
-# Lean を正本にする Oracles 開発の進め方
+# law を追加する
 
-law 一件を単位に、段階 1 から 9 を終えてから次の law に移ってください。同時に複数書くと、落ちた検査がどの定式化に対応するか切り分けできません。着手前に lockfile、既存の oracle テスト、Vitest 設定、Lean プロジェクトの場所、契約文書を読みます。既存の `lean-oracles/` は再初期化せず、別名には `--dir <path>` を渡します。
+law は 1 件ずつ追加します。まとめて書くと、落ちた検査がどの定義に対応するか分かりません。既定のディレクトリは `lean-oracles/` で、別名には各コマンドに `--dir <path>` を渡します。
 
-| 段階 | 作業 | 次に進む条件 |
+## 1. Lean に定義する
+
+`lean-oracles/Laws.lean` に書き、大きくなったら `lean-oracles/Laws/*.lean` に分けて import します。
+
+```lean
+import LeanOracles
+
+open Lean LeanOracles
+
+structure Request where
+  requested : Nat
+  available : Nat
+  deriving FromJson, ToJson
+
+def grant : Law Request Nat where
+  id := "quota.grant"
+  statement := "For every request, grant the largest count within both request and availability."
+  authority := "Contract.md §1"
+  limits := "Natural numbers in the JSON safe-integer range. No concurrent reservations."
+  holds := fun p n =>
+    n ≤ p.requested ∧ n ≤ p.available ∧ (n = p.requested ∨ n = p.available)
+  model := fun p => min p.requested p.available
+  correct := by
+    intro p n
+    omega
+
+def laws : List Entry := [.single "grant" grant]
+```
+
+- `holds` は結果に課す条件、`model` は参照実装です。`holds` を `model` の別名にせず、`correct` で全入力の同値性を証明します。
+- `authority` は契約文書の節を指します。空文字列、ID の重複、空のカタログは `generate` がエラーにします。
+- `sorry`、独自公理、`native_decide` は使えません。`generate` が公理依存を検査します。
+
+登録方法は 3 つです。
+
+| 登録 | 型 | 実行時の判定 |
 | --- | --- | --- |
-| 1 契約 | 合法な入力と履歴、観測点、許される結果、仕様外の事柄を確定する | 各項目に契約の参照節がある |
-| 2 定式化 | `Laws.lean` に `id`、`statement`、`authority`、`limits`、`holds`、独立した `model`、`correct` を書く | 境界値の合法例と拒否する観測例の両方で確認した |
-| 3 生成 | `lean-oracles generate` | 生成物の差分を Lean の差分と並べて確認した |
-| 4 登録 | `oracleProperty` に `id`、`law`、`model`、`check`、`owns`、履歴、`calibrations` を書く | 判定と期待値を TypeScript に書いていない |
-| 5 型検査 | 利用側の TypeScript を型検査する | 生成モジュールと計画型が通る |
-| 6 検査 | `lean-oracles verify` | 各 law に登録と通過した Lean 判定がある |
-| 7 校正 | 意図した故障を起こす履歴で `calibrations` の違反を確認する | 到達記録や例外ではなく law 違反として検出した |
-| 8 変異検査 | `oracle-gaps --package . --source <path> --seed 734` | baseline、`provisional`、各変異の判定を確認した |
-| 9 報告 | 証明した関係、実行した履歴による検査、未検査の範囲を分けて書く | 三つを混ぜていない |
+| `.single "grant" grant` | `Law P A` | 指定の観測点が 1 回だけ現れ、値が `model` と一致する |
+| `.trace audit` | `Law P (List (Event A))` | 観測点の名前、順序、個数、値を比較し、最初の相違を報告する |
+| `.constraint "size" selection` | `Constraint P S A` | `accepts` で判定し、複数の正解を許す |
 
-段階 1 から 3 は Lean だけで閉じます。実装の出力やテストの結果を仕様の根拠にしないでください。解釈が割れるときは区別できる最小の例を示します。`holds` を `model` の別名にせず、`correct` で全入力の同値性を証明します。`sorry`、独自公理、`native_decide`、検査の無効化は使えません。登録方法の選択と複数観測点、制約の例は [MoreLaws.lean](references/MoreLaws.lean) にあります。
+`.trace` と `.constraint` の実例は [MoreLaws.lean](references/MoreLaws.lean) にあります。
+
+## 2. 生成する
+
+```sh
+npx --no -- lean-oracles generate
+```
+
+`laws.generated.ts` に ID、観測点、`law`、`model`、`check` が入ります。差分を Lean の差分と並べて確認します。`eval` で 1 件の計画を試せます。
+
+```sh
+printf '%s' '{"requested":8,"available":3}' | npx --no -- lean-oracles eval quota.grant
+```
+
+## 3. Oracles に登録する
+
+`lean-oracles/*.oracle.test.ts` に `oracleProperty` を書きます。
+
+```ts
+const quota = laws['quota.grant']
+
+oracleProperty({
+  id: quota.id,
+  law: quota.law,
+  owns: ['lean-oracles/quota.ts#grant'],
+  histories: { arbitrary: inputs, runs: 60, fixedSeeds: [734], fixed: [{ name: 'empty stock', history: { requested: 1, available: 0 } }] },
+  model: quota.model,
+  driver({ requested, available }: Plan, observe) {
+    observe(quota.checkpoint, grant(requested, available))
+  },
+  check: quota.check,
+  calibrations: [/* 意図した故障を起こす履歴 */],
+})
+```
+
+- 期待値と判定を TypeScript に書かないでください。`model` と `check` は生成物のものを使います。
+- `owns` は gap 検査が静的に読めるよう、文字列リテラルの配列にします。
+- driver は計画を変更しません。`observe('reach', ...)` は状態記録専用で、比較対象から除外されます。
+- `calibrations` では、到達記録や例外ではなく law 違反として検出されることを確認します。
+
+## 4. 検査する
+
+```sh
+npx --no -- lean-oracles verify
+npx --no -- oracle-gaps --package . --source lean-oracles/quota.ts --seed 734
+```
+
+`verify` は `check`（Lean の再ビルドと生成物の照合）に続いて `vitest run` を実行し、各 law に登録と通過した Lean 判定があることを要求します。専用の Vitest 設定は `verify --config <file>` で指定します。CI では `generate` を先に実行せず、ずれを `check` か `verify` に検出させます。
 
 ## 変更の種類別の入口
 
-- 仕様が変わる場合は段階 1 から。契約の更新を先に確定します。
-- 実装だけの変更は段階 5 から。承認済みの law と生成物は維持します。
-- 既存の `oracleProperty` の Lean 化は段階 2 から。ID、`owns`、履歴、seed、校正を引き継ぎ、TypeScript の期待値を削除します。
-- 反例への対応は、契約、Lean 定義、JSON 変換、driver、実装の順に疑ってから。固定履歴にして修正前に赤、修正後に緑を確認し、採用済みの law を弱めて通さないでください。
-- CI では生成を先に実行せず、生成物のずれを `check` か `verify` に検出させます。
+- 仕様が変わる場合は契約文書の更新から。手順 1 に戻ります。
+- 実装だけの変更は手順 4 だけ。承認済みの law と生成物は維持します。
+- 既存の `oracleProperty` の Lean 化は手順 1 から。ID、`owns`、履歴、seed、校正を引き継ぎ、TypeScript の期待値を削除します。
+- 反例が出たら、契約、Lean 定義、JSON 変換、driver、実装の順に疑います。固定履歴にして修正前に赤、修正後に緑を確認します。採用済みの law を弱めて通さないでください。
+
+報告では、証明した関係、実行した履歴による検査、未検査の範囲を分けて書きます。
