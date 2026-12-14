@@ -42,7 +42,8 @@ export function verify(dir: string, digest: string, rows: Metadata[], config?: s
     if (missing.length) {
       throw Error(
         'No matching Oracles registration and passing Lean check for: ' +
-          missing.map((row) => row.law.id).join(', '),
+          missing.map((row) => row.law.id).join(', ') +
+          '. Register each id with oracleProperty using the generated law, model and check, then add a history that runs it.',
       )
     }
   } finally {

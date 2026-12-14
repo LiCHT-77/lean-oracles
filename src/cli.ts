@@ -55,7 +55,8 @@ function build(dir: string, digest: string) {
   })
   if (result.error)
     throw Error('Cannot start lake. Install elan and the pinned Lean toolchain. ' + result.error.message)
-  if (result.status !== 0) throw Error('Lean build or proof audit failed')
+  if (result.status !== 0)
+    throw Error('Lean build or proof audit failed. Fix Laws.lean above. laws.generated.ts is unchanged.')
   if (fingerprint(dir) !== digest) throw Error('Lean sources changed during build')
 }
 

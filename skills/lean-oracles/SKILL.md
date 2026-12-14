@@ -1,34 +1,30 @@
 ---
 name: lean-oracles
-description: Lean 4 を正本にして TanStack Oracles の law を定義・証明し、TypeScript の実装を検査します。lean-oracles を使う開発、既存の oracleProperty の Lean 化、仕様変更、反例の再現、証明と生成物のずれ、未実行の law、oracle-gaps の調査を扱うときに使用してください。Use for proof-backed TanStack Oracles laws, migration and regression verification.
+description: Lean 4 を正本にした law の開発手順です。段階の順序と通過条件、変更の種類別の入口、報告の区別を扱います。lean-oracles を使う開発、既存の oracleProperty の Lean 化、仕様変更、反例の再現、証明と生成物のずれ、未実行の law、oracle-gaps の調査で使用してください。Use for the development process of proof-backed TanStack Oracles laws.
 ---
 
-# Lean を正本にする Oracles 開発
+# Lean を正本にする Oracles 開発の進め方
 
-## 前提を確認してください
+law 一件を単位に、段階 1 から 9 を終えてから次の law に移ってください。同時に複数書くと、落ちた検査がどの定式化に対応するか切り分けできません。着手前に lockfile、既存の oracle テスト、Vitest 設定、Lean プロジェクトの場所、契約文書を読みます。既存の `lean-oracles/` は再初期化せず、別名には `--dir <path>` を渡します。
 
-- 対象パッケージの lockfile、既存の oracle テスト、Vitest 設定、Lean プロジェクトの場所、契約と変更範囲を読んでください。既存のパッケージマネージャーを使ってください。
-- バージョン 0.1.0 は Node.js 22.13 以上の ESM、@tanstack/oracles 0.0.7、fast-check 4、Vitest 4.1 系、Lean 4.36.0 と Lake を想定します。配布済みのローカル tgz またはリポジトリ内のパッケージを優先してください。npm への公開を仮定しないでください。
-- 以降のコマンドは対象の npm パッケージのルートでローカルのバイナリを使います。npm の場合は各コマンドに `npx --no --` を付けてください。既存の `lean-oracles/` は再初期化せず、別名の場合は CLI に `--dir <path>` を渡してください。
-- 新規導入時は `lean-oracles init` で空のカタログを作り、最初の law を登録してください。独立したデモが必要な場合に限り空のディレクトリで `lean-oracles init --example` を使ってください。
+| 段階 | 作業 | 次に進む条件 |
+| --- | --- | --- |
+| 1 契約 | 合法な入力と履歴、観測点、許される結果、仕様外の事柄を確定する | 各項目に契約の参照節がある |
+| 2 定式化 | `Laws.lean` に `id`、`statement`、`authority`、`limits`、`holds`、独立した `model`、`correct` を書く | 境界値の合法例と拒否する観測例の両方で確認した |
+| 3 生成 | `lean-oracles generate` | 生成物の差分を Lean の差分と並べて確認した |
+| 4 登録 | `oracleProperty` に `id`、`law`、`model`、`check`、`owns`、履歴、`calibrations` を書く | 判定と期待値を TypeScript に書いていない |
+| 5 型検査 | 利用側の TypeScript を型検査する | 生成モジュールと計画型が通る |
+| 6 検査 | `lean-oracles verify` | 各 law に登録と通過した Lean 判定がある |
+| 7 校正 | 意図した故障を起こす履歴で `calibrations` の違反を確認する | 到達記録や例外ではなく law 違反として検出した |
+| 8 変異検査 | `oracle-gaps --package . --source <path> --seed 734` | baseline、`provisional`、各変異の判定を確認した |
+| 9 報告 | 証明した関係、実行した履歴による検査、未検査の範囲を分けて書く | 三つを混ぜていない |
 
-## 仕様を先に固定してください
+段階 1 から 3 は Lean だけで閉じます。実装の出力やテストの結果を仕様の根拠にしないでください。解釈が割れるときは区別できる最小の例を示します。`holds` を `model` の別名にせず、`correct` で全入力の同値性を証明します。`sorry`、独自公理、`native_decide`、検査の無効化は使えません。登録方法の選択と複数観測点、制約の例は [MoreLaws.lean](references/MoreLaws.lean) にあります。
 
-1. どの入力・履歴が合法か、どの時点で何を観測するか、許される結果、仕様外の事柄を、契約の該当節または合意済みの決定から確定してください。現行実装やテストの出力を仕様の根拠にしないでください。解釈が割れるときは区別できる最小の例を示し、裏付けのある範囲だけを扱ってください。
-2. `Laws.lean` と必要な `Laws/*.lean` に `id`、`statement`、`authority`、`limits`、`holds`、独立した `model`、`correct` を置いてください。既存の ID は再現に使うため維持してください。正解が一つなら `Law P A` と `.single "checkpoint" law`、順序と件数も決まるなら `Law P (List (Event A))` と `.trace law` を使ってください。複数の正解がある場合は `Constraint P S A` と `.constraint "checkpoint" law` を使い、`accepts` の同値性を証明してください。複数点と制約のコンパイル可能な例は [MoreLaws.lean](references/MoreLaws.lean) にあります。
-3. カタログの入口はトップレベルの `def laws : List Entry := [...]` です。計画の構造体には `deriving FromJson, ToJson` を付けてください。整数は JS の安全な範囲に収め、負のゼロ、小数、欠落値、余分なキーを避けてください。大きな整数や小数には仕様で定めた文字列表現などを使ってください。
-4. `correct` で全入力に対する同値性を証明してください。仕様の述語を期待値の単なる別名にしないでください。証明を通すための sorry、admit、独自公理、native_decide、検査の無効化を使わないでください。境界値を含む合法例と、拒否する観測例の両方で定義を確認してください。
-5. `lean-oracles generate` で証明を検査して TypeScript を生成してください。生成された `laws.generated.ts` を直接変更せず、Lean ソースと一緒に差分を確認してください。ビルド用の `OracleSource.lean` と `.lake/` は追跡しません。計画一件は JSON を標準入力から `lean-oracles eval <id>` に渡すと確認できます。
+## 変更の種類別の入口
 
-## 実装を観測してください
-
-- `import { oracleProperty } from '@tanstack/oracles'` と生成モジュールの `laws` を使い、`const law = laws['...']` から `id: law.id, law: law.law, model: law.model, check: law.check` を明示して登録してください。`owns` はパッケージ相対の文字列リテラル配列として呼び出しに直接書いてください。判定や期待値を TypeScript に再実装しないでください。
-- 既存の履歴、リプレイ用 seed、固定反例、検証点を維持してください。driver の計画型を注釈し、公開 API を呼び、単一結果なら `observe(law.checkpoint, value)` を使ってください。計画は変更せず、実装には必要に応じてコピーを渡してください。例外も契約に沿って観測してください。`reach` は状態の到達記録専用です。
-- 意図した故障が確実に発生する固定・構成・列挙履歴を指定し、`calibrations` で `law: law.id` に対する違反を確認してください。到達確認や、実装が例外を投げただけの結果を検出の証拠にしないでください。
-
-## 検証結果を区別してください
-
-- 変更時は型検査と `lean-oracles verify` を実行してください。専用の Vitest 設定には `--config <file>` を使えます。CI では生成を先に行わず、追跡した生成物のずれを検出してください。`check` 単体は証明と生成物を検査し、`verify` はさらに Vitest、登録と通過した Lean 判定の有無を検査します。
-- 反例が出たら Oracles が表示した Replay または Rerun 行をそのまま実行し、seed・履歴・観測・期待値を保存してください。契約、Lean 定義、JSON 変換、driver、実装を切り分けてください。実装の欠陥なら固定履歴を追加して修正前後を検証し、採用済みの law を弱めないでください。
-- `oracle-gaps --package . --source <path> --seed 734` を実行し、baseline、provisional、検出した変異、残る gap とその理由を報告してください。終了コード 0 でも gap は残り得ます。固有の手順はインストール済みの @tanstack/oracles の skills と docs を参照してください。
-- 証明した数学的関係、実行した実装検査、未検査の範囲を別々に明記してください。
+- 仕様が変わる場合は段階 1 から。契約の更新を先に確定します。
+- 実装だけの変更は段階 5 から。承認済みの law と生成物は維持します。
+- 既存の `oracleProperty` の Lean 化は段階 2 から。ID、`owns`、履歴、seed、校正を引き継ぎ、TypeScript の期待値を削除します。
+- 反例への対応は、契約、Lean 定義、JSON 変換、driver、実装の順に疑ってから。固定履歴にして修正前に赤、修正後に緑を確認し、採用済みの law を弱めて通さないでください。
+- CI では生成を先に実行せず、生成物のずれを `check` か `verify` に検出させます。
