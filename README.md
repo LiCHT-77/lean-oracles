@@ -15,10 +15,10 @@ Lean 4 に law を定義して証明し、同じ定義から生成したモデ�
 
 バージョン 0.1.0 は Node.js 22.13 以上の ESM プロジェクト向けです。検証には Node.js 24、TypeScript 5.9.3、`@tanstack/oracles` 0.0.7、Vitest 4.1.12、fast-check 4.11.0、Lean 4.36.0 を使いました。Lean と Lake は外部ツールです。[elan](https://github.com/leanprover/elan) を利用する場合、生成したプロジェクトの `lean-toolchain` がバージョンを指定します。パッケージに Lean のバイナリやインストール時スクリプトは含まれません。
 
-次のコマンドは配布用 tgz が置かれた npm プロジェクトのルートで動作します。既存の Oracles プロジェクトでは互換性のある依存関係をそのまま使えます。
+次のコマンドは npm プロジェクトのルートで動作します。既存の Oracles プロジェクトでは互換性のある依存関係をそのまま使えます。
 
 ```sh
-npm install -D ./lean-oracles-0.1.0.tgz @tanstack/oracles@0.0.7 fast-check@4.11.0 vitest@4.1.12
+npm install -D lean-oracles @tanstack/oracles@0.0.7 fast-check@4.11.0 vitest@4.1.12
 npx --no -- lean-oracles init --example
 npx --no -- lean-oracles generate
 npx --no -- lean-oracles verify
@@ -178,7 +178,7 @@ oracleProperty({
 
 [lean-oracles](skills/lean-oracles/SKILL.md) は、law を 1 件追加する手順を扱います。npm 配布物にも同梱しています。
 
-ソース版では `npm ci` と `npm run ci` で単体テストと統合テストを実行します。統合テストは毎回 `npm pack` し、別の npm プロジェクトにインストールして、正常系、証明の失敗、古い生成物、未実行の law、再現、変異検査を確認します。`npm pack` で配布用の tgz を作成できます。ライセンスは利用者が未指定のため `UNLICENSED` としています。
+ソース版では `npm ci` と `npm run ci` で単体テストと統合テストを実行します。統合テストは毎回 `npm pack` し、別の npm プロジェクトにインストールして、正常系、証明の失敗、古い生成物、未実行の law、再現、変異検査を確認します。`npm pack` で配布用の tgz を作成できます。ライセンスは MIT です。
 
 ## 関連資料
 

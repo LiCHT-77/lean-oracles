@@ -6,7 +6,17 @@
   "engines": {
     "node": ">=22.13"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "author": "LiCHT-77",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LiCHT-77/lean-oracles.git"
+  },
+  "homepage": "https://github.com/LiCHT-77/lean-oracles#readme",
+  "bugs": "https://github.com/LiCHT-77/lean-oracles/issues",
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "tanstack",
     "oracles",
