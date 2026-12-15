@@ -10,8 +10,8 @@ warningAsError = true
 name = "LeanOracles"
 
 [[lean_lib]]
-name = "Laws"
-roots = ["Laws"]
+name = "Project"
+roots = []
 
 [[lean_exe]]
 name = "oracle-model"

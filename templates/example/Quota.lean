@@ -2,12 +2,15 @@ import LeanOracles
 
 open Lean LeanOracles
 
+namespace Quota
+
 structure Request where
   requested : Nat
   available : Nat
   deriving FromJson, ToJson
 
 /-- The greatest feasible grant is unique. -/
+@[oracle "grant"]
 def grant : Law Request Nat where
   id := "quota.grant"
   statement := "For every request, grant the largest count within both request and availability."
@@ -20,4 +23,4 @@ def grant : Law Request Nat where
     intro p n
     omega
 
-def laws : List Entry := [.single "grant" grant]
+end Quota

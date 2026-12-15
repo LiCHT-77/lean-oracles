@@ -12,7 +12,6 @@ open Lean Meta
 structure Scope where
   rootModule : Name
   prefixes : Array Name
-  excluded : Array Name
   sourceRoot : System.FilePath
   includeExternal : Bool
   deriving Inhabited
@@ -29,9 +28,6 @@ def moduleRelPath (m : Name) : String :=
 
 def Scope.ownsModule (scope : Scope) (m : Name) : Bool :=
   scope.prefixes.any (·.isPrefixOf m)
-
-def Scope.excludes (scope : Scope) (c : Name) : Bool :=
-  scope.excluded.any (·.isPrefixOf c)
 
 def readSnapshot (scope : Scope) (modules : Array Name) : IO Snapshot := do
   let mut lines : Std.HashMap String (Array String) := {}
@@ -231,7 +227,7 @@ def projectModules (scope : Scope) (env : Environment) : Array Name :=
 
 def buildGraph (scope : Scope) (projectName : String) (snap : Snapshot) : MetaM Graph := do
   let env ← getEnv
-  let consts := (projectConstants scope env).filter (!scope.excludes ·.1)
+  let consts := projectConstants scope env
   let owned : Std.HashSet Name := consts.foldl (fun s (c, _) => s.insert c) {}
 
   let mut spans : Std.HashMap Name (Option Span) := {}
@@ -256,7 +252,7 @@ def buildGraph (scope : Scope) (projectName : String) (snap : Snapshot) : MetaM 
     for (site, set) in [(Site.type, deps.type), (Site.value, deps.value),
                         (Site.field, deps.field), (Site.ctorArg, deps.ctorArg)] do
       for target in set do
-        if target == c || scope.excludes target then continue
+        if target == c then continue
         if !owned.contains target then
           if !scope.includeExternal || (env.find? target).isNone then continue
           external := external.insert target

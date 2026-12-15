@@ -21,7 +21,7 @@ function checkpoint(x: unknown): x is string {
 }
 
 export function catalog(value: unknown): Metadata[] {
-  if (!Array.isArray(value) || !value.length) throw Error('No laws registered in Laws.lean')
+  if (!Array.isArray(value) || !value.length) throw Error('No laws registered. Mark a Law or Constraint with @[oracle].')
   const ids = new Set<string>()
   for (const row of value) {
     if (!record(row) || !record(row.law)) throw Error('Malformed Lean catalog')
