@@ -93,6 +93,7 @@ export interface DomainGraph {
   leanVersion: string
   projectName: string
   rootModule: string
+  scope: ReadonlyArray<string>
   modules: ReadonlyArray<string>
   sourceDigest: string
   sourceFiles: ReadonlyArray<SourceFile>

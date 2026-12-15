@@ -127,6 +127,7 @@ structure Graph where
   leanVersion : String
   projectName : String
   rootModule : String
+  scope : Array String
   modules : Array String
   sourceFiles : Array SourceFile
   sourceDigest : String

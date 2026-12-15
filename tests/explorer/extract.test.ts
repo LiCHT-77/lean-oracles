@@ -18,11 +18,12 @@ const edgesFrom = (id: string, kind: string) =>
 
 describe('extracted graph', () => {
   it('records the snapshot it was extracted from', () => {
-    expect(graph.schemaVersion).toBe(2)
+    expect(graph.schemaVersion).toBe(3)
     expect(graph.leanVersion).toBe(
       readFileSync(resolve(repoRoot, 'fixtures/lean-toolchain'), 'utf8').trim().split(':v')[1],
     )
     expect(graph.rootModule).toBe('Fixture')
+    expect(graph.scope).toEqual(['Fixture'])
     expect(graph.modules).toEqual([
       'Fixture',
       'Fixture.Core',
