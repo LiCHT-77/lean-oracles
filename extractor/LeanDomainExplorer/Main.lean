@@ -6,7 +6,6 @@ open LeanDomainExplorer
 structure Args where
   root : Option Name := none
   scope : Array Name := #[]
-  exclude : Array Name := #[]
   sourceRoot : FilePath := "."
   output : Option FilePath := none
   projectName : Option String := none
@@ -25,7 +24,6 @@ Usage:
 Options:
   --root NAME            Root module of the project to extract (required)
   --scope NAME           Module prefix that belongs to the project (repeatable, default: the root)
-  --exclude NAME         Leave out this declaration and those under it (repeatable)
   --source-root PATH     Directory the module paths are relative to (default: .)
   --name NAME            Project name recorded in the output (default: root module)
   --output FILE, -o      Write the graph JSON here (default: stdout)
@@ -52,7 +50,6 @@ partial def parseArgs : List String → Except String Args
     | "--include-external" => return { ← parseArgs rest with includeExternal := true }
     | "--root" => withValue fun v a => { a with root := some (stringToName v) }
     | "--scope" => withValue fun v a => { a with scope := #[stringToName v] ++ a.scope }
-    | "--exclude" => withValue fun v a => { a with exclude := #[stringToName v] ++ a.exclude }
     | "--source-root" => withValue fun v a => { a with sourceRoot := v }
     | "--name" => withValue fun v a => { a with projectName := some v }
     | "--output" | "-o" => withValue fun v a => { a with output := some v }
@@ -95,7 +92,6 @@ unsafe def main (args : List String) : IO UInt32 := do
         return 1
     let scope : Scope :=
       { rootModule := root, prefixes := if parsed.scope.isEmpty then #[root] else parsed.scope,
-        excluded := parsed.exclude,
         sourceRoot := parsed.sourceRoot,
         includeExternal := parsed.includeExternal }
     let graph ← extract scope (parsed.projectName.getD root.toString) env
