@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -96,6 +96,39 @@ try {
   write('lean-oracles/Main.lean', sdk.replace('run_cmd do', '-- run_cmd do'))
   cli('check', { failure: /differs from the installed SDK/ })
   write('lean-oracles/Main.lean', sdk)
+  const lakefile = text('lean-oracles/lakefile.toml')
+  write('lean-oracles/lakefile.toml', lakefile.replace('# Generated', '# Edited'))
+  cli('check', { failure: /Refusing to overwrite unrecognized file/ })
+  write(
+    'lean-oracles/lakefile.toml',
+    [
+      'name = "oracleLaws"',
+      'version = "0.1.0"',
+      'defaultTargets = ["oracle-model"]',
+      '',
+      '[leanOptions]',
+      'warningAsError = true',
+      '',
+      '[[lean_lib]]',
+      'name = "LeanOracles"',
+      '',
+      '[[lean_lib]]',
+      'name = "Laws"',
+      '',
+      '[[lean_exe]]',
+      'name = "oracle-model"',
+      'root = "Main"',
+      '',
+      '[[lean_lib]]',
+      'name = "OracleSource"',
+      '',
+    ].join('\n'),
+  )
+  cli('check')
+  assert.equal(text('lean-oracles/lakefile.toml'), lakefile)
+  write('lean-oracles/bad-name.lean', '')
+  cli('check', { failure: /Not a usable top-level Lean module name: bad-name/ })
+  rmSync(app('lean-oracles/bad-name.lean'))
   write('lean-oracles/Laws.lean', original.replace('min p.', 'max p.'))
   cli('generate', { failure: /proof audit failed/ })
   write('lean-oracles/Laws.lean', original.replace('    omega', '    sorry'))
@@ -117,9 +150,17 @@ try {
 
   console.log('Extract the declaration graph of the law project')
   cli('explore --port 70000', { failure: /Invalid --port/ })
+  mkdirSync(app('lean-oracles/Quota'))
+  write('lean-oracles/Quota/Cap.lean', 'def cap : Nat := 3\n')
+  write('lean-oracles/Laws.lean', 'import Quota.Cap\n' + original)
   cli('explore --extract-only')
   const graph = JSON.parse(text('lean-oracles/.lake/explorer/graph.json'))
   assert.equal(graph.rootModule, 'Laws')
+  assert.deepEqual(graph.scope, ['Laws', 'Quota'])
+  assert.equal(graph.nodes.find((node) => node.id === 'cap')?.module, 'Quota.Cap')
+  assert.match(text('lean-oracles/lakefile.toml'), /roots = \["Laws","Quota"\]/)
+  rmSync(app('lean-oracles/Quota'), { recursive: true })
+  write('lean-oracles/Laws.lean', original)
   for (const id of ['grant', 'laws', 'Request']) {
     assert.ok(
       graph.nodes.some((node) => node.id === id),

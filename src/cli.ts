@@ -5,7 +5,16 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { extract, serve } from './explore.js'
 import { verify } from './verify.js'
-import { executable, fingerprint, managed, read, root, verifyFile, writeStamp } from './project.js'
+import {
+  executable,
+  fingerprint,
+  managed,
+  read,
+  root,
+  verifyFile,
+  writeLakefile,
+  writeStamp,
+} from './project.js'
 import { catalog, decode, encode, MAX_BYTES, TIMEOUT_MS } from './protocol.js'
 
 const usage = `lean-oracles <command> [--dir lean-oracles]
@@ -24,6 +33,7 @@ function init(dir: string, example: boolean) {
   const files = new Map<string, string>([
     ['.gitignore', '.lake/\nOracleSource.lean\n'],
     ['Laws.lean', read(join(template, 'Laws.lean'))],
+    ['lakefile.toml', read(join(root, 'lean', 'lakefile.toml'))],
   ])
   for (const file of managed) files.set(file, read(join(root, 'lean', file)))
   if (example) {
@@ -49,6 +59,7 @@ function init(dir: string, example: boolean) {
 }
 
 function build(dir: string, digest: string) {
+  writeLakefile(dir)
   writeStamp(dir, digest)
   const result = spawnSync('lake', ['build', 'oracle-model'], {
     cwd: dir,

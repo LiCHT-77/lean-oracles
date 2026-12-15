@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join, normalize, resolve } from 'node:path'
-import { root } from './project.js'
+import { root, roots, writeLakefile } from './project.js'
 
 const extractor = join(root, 'extractor')
 const bundle = join(root, 'dist', 'viewer')
@@ -26,13 +26,15 @@ function lake(args: string[], cwd: string) {
 /** The extractor reads .olean files, so it builds with the toolchain the project is pinned to. */
 export function extract(dir: string, output: string) {
   lake(['build', 'ldx'], extractor)
-  lake(['build', 'Laws'], dir)
+  writeLakefile(dir)
+  lake(['build', '+Laws'], dir)
   lake(
     [
       'env',
       join(extractor, '.lake', 'build', 'bin', 'ldx'),
       '--root',
       'Laws',
+      ...roots(dir).flatMap((name) => ['--scope', name]),
       '--source-root',
       resolve(dir),
       '--pretty',

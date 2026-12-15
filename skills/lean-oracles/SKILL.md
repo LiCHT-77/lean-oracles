@@ -9,7 +9,7 @@ law は 1 件ずつ追加します。まとめて書くと、落ちた検査が�
 
 ## 1. Lean に定義する
 
-`lean-oracles/Laws.lean` に書き、大きくなったら `lean-oracles/Laws/*.lean` に分けて import します。
+`lean-oracles/Laws.lean` に書き、大きくなったら別のモジュールに分けて import します。ドメインの型と関数は `lean-oracles/Channel/Status.lean` のように最上位のディレクトリに置けます。新しい最上位のディレクトリを足したら `generate` を実行し、`lakefile.toml` の起点に加えます。
 
 ```lean
 import LeanOracles
