@@ -6,7 +6,17 @@
   "engines": {
     "node": ">=22.13"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "author": "LiCHT-77",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LiCHT-77/lean-oracles.git"
+  },
+  "homepage": "https://github.com/LiCHT-77/lean-oracles#readme",
+  "bugs": "https://github.com/LiCHT-77/lean-oracles/issues",
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "tanstack",
     "oracles",
@@ -27,6 +37,11 @@
   },
   "files": [
     "dist",
+    "extractor/*.toml",
+    "extractor/lean-toolchain",
+    "extractor/lake-manifest.json",
+    "extractor/LICENSE.lean-atlas",
+    "extractor/**/*.lean",
     "lean",
     "templates",
     "skills",
@@ -34,21 +49,39 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node -e \"require('node:fs').chmodSync('dist/cli.js',0o755)\"",
-    "prepack": "npm run build",
+    "prepack": "npm run build && npm run explore:build",
     "test": "npm run build && node --test tests/*.test.mjs",
     "test:integration": "node tests/consumer.mjs",
-    "ci": "npm test && npm run test:integration"
+    "ci": "npm test && npm run test:integration",
+    "explore": "scripts/explore.sh",
+    "explore:extract": "scripts/extract.sh",
+    "explore:dev": "vite --config viewer/vite.config.ts",
+    "explore:typecheck": "tsc --noEmit -p tsconfig.explorer.json",
+    "explore:test": "vitest run --config viewer/vitest.config.ts",
+    "explore:build": "vite build --config viewer/vite.config.ts",
+    "explore:shots": "node scripts/shots.mjs",
+    "explore:check": "scripts/explorer-check.sh"
   },
   "peerDependencies": {
     "@tanstack/oracles": "0.0.7",
-    "vitest": "^4.1.0",
-    "fast-check": "^4.0.0"
+    "fast-check": "^4.0.0",
+    "vitest": "^4.1.0"
   },
   "devDependencies": {
+    "@dagrejs/dagre": "3.1.5",
     "@tanstack/oracles": "0.0.7",
     "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@xyflow/react": "13.1.0",
     "fast-check": "4.11.0",
+    "jsdom": "31.3.0",
+    "playwright-core": "1.66.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "5.9.3",
+    "vite": "8.4.3",
     "vitest": "4.1.12"
   }
 }
