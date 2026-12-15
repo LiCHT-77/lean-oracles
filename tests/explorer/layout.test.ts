@@ -29,7 +29,7 @@ function overlapping(boxes: ReadonlyArray<Box>): number {
 
 describe('graph layout', () => {
   it('places every declaration the view draws, inside the canvas', () => {
-    const placed = layout(whole, true)
+    const placed = layout(whole, 'module')
     expect(placed.nodes.size).toBe(whole.nodes.length)
     for (const box of placed.nodes.values()) {
       expect(box.x).toBeGreaterThanOrEqual(0)
@@ -40,15 +40,15 @@ describe('graph layout', () => {
   })
 
   it('never overlaps two declarations', { timeout: 120_000 }, () => {
-    expect(overlapping([...layout(whole, true).nodes.values()])).toBe(0)
-    expect(overlapping([...layout(whole, false).nodes.values()])).toBe(0)
-    expect(overlapping([...layout(everything, true).nodes.values()])).toBe(0)
+    expect(overlapping([...layout(whole, 'module').nodes.values()])).toBe(0)
+    expect(overlapping([...layout(whole, 'none').nodes.values()])).toBe(0)
+    expect(overlapping([...layout(everything, 'module').nodes.values()])).toBe(0)
   })
 
   it('fills a pane instead of a ribbon, however large the graph', { timeout: 120_000 }, () => {
     for (const view of [whole, everything]) {
-      for (const grouped of [true, false]) {
-        const placed = layout(view, grouped)
+      for (const grouping of ['module', 'namespace', 'none'] as const) {
+        const placed = layout(view, grouping)
         expect(placed.width / placed.height).toBeLessThan(4)
         expect(placed.width / placed.height).toBeGreaterThan(0.25)
       }
@@ -59,14 +59,14 @@ describe('graph layout', () => {
     const loose = buildView(graph, { ...options, focus: null, edgeKinds: new Set() })
     expect(loose.nodes).toHaveLength(29)
     expect(loose.edges).toEqual([])
-    const placed = layout(loose, false)
+    const placed = layout(loose, 'none')
     const rows = new Set([...placed.nodes.values()].map((box) => box.y))
     expect(rows.size).toBeGreaterThan(3)
     expect(placed.width / placed.height).toBeLessThan(4)
   })
 
   it('draws one labelled box per module, holding its declarations', () => {
-    const placed = layout(whole, true)
+    const placed = layout(whole, 'module')
     const modules = new Set(whole.nodes.map((node) => node.module))
     expect(placed.groups.map((group) => group.id).sort()).toEqual([...modules].sort())
     expect(placed.groups.reduce((sum, group) => sum + group.count, 0)).toBe(whole.nodes.length)
@@ -81,17 +81,25 @@ describe('graph layout', () => {
     }
   })
 
+  it('draws one box per namespace when grouped by namespace', () => {
+    const placed = layout(whole, 'namespace')
+    const namespaces = new Set(whole.nodes.map((node) => node.namespace))
+    expect(placed.groups.map((group) => group.id).sort()).toEqual([...namespaces].sort())
+    expect(placed.groups.reduce((sum, group) => sum + group.count, 0)).toBe(whole.nodes.length)
+    expect(overlapping(placed.groups)).toBe(0)
+  })
+
   it('groups nothing when every declaration comes from one module', () => {
     const single = buildView(graph, {
       ...options,
       focus: null,
       namespaces: new Set(['Fixture.Quantity']),
     })
-    expect(layout(single, true).groups).toEqual([])
+    expect(layout(single, 'module').groups).toEqual([])
   })
 
   it('places nothing for an empty view', () => {
-    expect(layout({ nodes: [], edges: [] }, true)).toEqual({
+    expect(layout({ nodes: [], edges: [] }, 'module')).toEqual({
       nodes: new Map(),
       groups: [],
       width: 0,

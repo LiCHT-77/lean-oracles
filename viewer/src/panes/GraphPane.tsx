@@ -11,7 +11,7 @@ import {
   type Edge,
   type Node,
 } from '@xyflow/react'
-import { layout, type Box } from '../layout'
+import { GROUPINGS, layout, type Box, type Grouping } from '../layout'
 import { EDGE_TONE, TONE, TONE_LABELS, edgeSummary, type Tone } from '../kinds'
 import type { DeclNode } from '../types'
 import type { View, ViewOptions } from '../view'
@@ -27,7 +27,7 @@ interface Props {
   onSelect: (id: string | null) => void
   onFocus: (id: string | null) => void
   onOptions: (changes: Partial<ViewOptions>) => void
-  onGrouped: (grouped: boolean) => void
+  onGrouping: (grouping: Grouping) => void
   onReset: () => void
 }
 
@@ -93,14 +93,14 @@ export function GraphPane({
   onSelect,
   onFocus,
   onOptions,
-  onGrouped,
+  onGrouping,
   onReset,
 }: Props) {
-  const { options, selected, grouped } = exploration
+  const { options, selected, grouping } = exploration
 
   const [zoom, setZoom] = useState(1)
   const canvas = useRef<HTMLDivElement>(null)
-  const placed = useMemo(() => layout(view, grouped), [view, grouped])
+  const placed = useMemo(() => layout(view, grouping), [view, grouping])
 
   const related = useMemo(() => {
     if (selected === null) return null
@@ -174,7 +174,7 @@ export function GraphPane({
     [view, selected, related],
   )
 
-  const signature = `${view.nodes.length}:${view.edges.length}:${options.focus}:${grouped}:${placed.width}`
+  const signature = `${view.nodes.length}:${view.edges.length}:${options.focus}:${grouping}:${placed.width}`
 
   return (
     <section className="pane graph">
@@ -239,14 +239,19 @@ export function GraphPane({
               </label>
             </>
           )}
-          <button
-            type="button"
-            className={grouped ? 'toggle active' : 'toggle'}
-            onClick={() => onGrouped(!grouped)}
-            title="Draw a box per module (G)"
-          >
-            modules
-          </button>
+          <label className="field" title="Draw a box per module or namespace (G)">
+            group
+            <select
+              value={grouping}
+              onChange={(event) => onGrouping(event.target.value as Grouping)}
+            >
+              {GROUPINGS.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
 
