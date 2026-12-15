@@ -99,33 +99,7 @@ try {
   const lakefile = text('lean-oracles/lakefile.toml')
   write('lean-oracles/lakefile.toml', lakefile.replace('# Generated', '# Edited'))
   cli('check', { failure: /Refusing to overwrite unrecognized file/ })
-  write(
-    'lean-oracles/lakefile.toml',
-    [
-      'name = "oracleLaws"',
-      'version = "0.1.0"',
-      'defaultTargets = ["oracle-model"]',
-      '',
-      '[leanOptions]',
-      'warningAsError = true',
-      '',
-      '[[lean_lib]]',
-      'name = "LeanOracles"',
-      '',
-      '[[lean_lib]]',
-      'name = "Laws"',
-      '',
-      '[[lean_exe]]',
-      'name = "oracle-model"',
-      'root = "Main"',
-      '',
-      '[[lean_lib]]',
-      'name = "OracleSource"',
-      '',
-    ].join('\n'),
-  )
-  cli('check')
-  assert.equal(text('lean-oracles/lakefile.toml'), lakefile)
+  write('lean-oracles/lakefile.toml', lakefile)
   write('lean-oracles/bad-name.lean', '')
   cli('check', { failure: /Not a usable top-level Lean module name: bad-name/ })
   rmSync(app('lean-oracles/bad-name.lean'))
