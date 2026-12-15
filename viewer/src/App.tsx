@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { DomainGraph } from './types'
+import { GROUPINGS } from './layout'
 import { buildView, collapse } from './view'
 import { fromQuery, initialExploration, toQuery, type Exploration } from './url'
 import { Explorer } from './panes/Explorer'
@@ -163,7 +164,14 @@ export function App() {
         if (exploration?.selected != null) focusOn(exploration.selected)
       } else if (event.key === 'g' || event.key === 'G') {
         if (exploration !== null)
-          navigate({ ...exploration, grouped: !exploration.grouped }, trail)
+          navigate(
+            {
+              ...exploration,
+              grouping:
+                GROUPINGS[(GROUPINGS.indexOf(exploration.grouping) + 1) % GROUPINGS.length]!,
+            },
+            trail,
+          )
       }
     }
     window.addEventListener('keydown', onKey)
@@ -244,7 +252,7 @@ export function App() {
           onSelect={select}
           onFocus={focusOn}
           onOptions={onOptions}
-          onGrouped={(grouped) => navigate({ ...exploration, grouped }, trail)}
+          onGrouping={(grouping) => navigate({ ...exploration, grouping }, trail)}
           onReset={reset}
         />
       )}

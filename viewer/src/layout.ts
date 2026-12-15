@@ -17,6 +17,9 @@ const GROUP_GAP = 36
 /** Wider than tall, so a graph fills a landscape pane instead of a ribbon. */
 const TARGET_ASPECT = 1.7
 
+export const GROUPINGS = ['module', 'namespace', 'none'] as const
+export type Grouping = (typeof GROUPINGS)[number]
+
 export interface Box {
   x: number
   y: number
@@ -270,22 +273,30 @@ function arrange(
   return target
 }
 
-function byModule(nodes: ReadonlyArray<DeclNode>): ReadonlyArray<[string, Array<DeclNode>]> {
+function groupOf(node: DeclNode, grouping: Grouping): string {
+  return grouping === 'namespace' ? node.namespace : node.module
+}
+
+function byGroup(
+  nodes: ReadonlyArray<DeclNode>,
+  grouping: Grouping,
+): ReadonlyArray<[string, Array<DeclNode>]> {
   const grouped = new Map<string, Array<DeclNode>>()
   for (const node of nodes) {
-    const bucket = grouped.get(node.module)
-    if (bucket === undefined) grouped.set(node.module, [node])
+    const key = groupOf(node, grouping)
+    const bucket = grouped.get(key)
+    if (bucket === undefined) grouped.set(key, [node])
     else bucket.push(node)
   }
   return [...grouped.entries()].sort(([a], [b]) => (a < b ? -1 : 1))
 }
 
-/** The declarations of one module, inside the box that will be drawn around them. */
-function moduleBlock(module: string, nodes: ReadonlyArray<DeclNode>, edges: ReadonlyArray<ViewEdge>): Block {
+/** The declarations of one group, inside the box that will be drawn around them. */
+function groupBlock(group: string, nodes: ReadonlyArray<DeclNode>, edges: ReadonlyArray<ViewEdge>): Block {
   const block = layoutBlock(nodes, edges)
   shift(block.placed, GROUP_PADDING, GROUP_HEADER)
   return {
-    id: module,
+    id: group,
     placed: block.placed,
     box: {
       x: 0,
@@ -297,24 +308,23 @@ function moduleBlock(module: string, nodes: ReadonlyArray<DeclNode>, edges: Read
 }
 
 /**
- * Top-down placement: a declaration sits above what it depends on. Grouped by
- * module, the modules themselves are placed by their dependencies.
+ * Top-down placement: a declaration sits above what it depends on. Grouped,
+ * the groups themselves are placed by their dependencies.
  */
-export function layout(view: View, grouped: boolean): Layout {
+export function layout(view: View, grouping: Grouping): Layout {
   if (view.nodes.length === 0) return { nodes: new Map(), groups: [], width: 0, height: 0 }
 
-  const modules = byModule(view.nodes)
-  const byModules = grouped && modules.length > 1
-  const moduleOf = new Map(view.nodes.map((node) => [node.id, node.module]))
+  const groups = byGroup(view.nodes, grouping)
+  const boxed = grouping !== 'none' && groups.length > 1
+  const groupOfId = new Map(view.nodes.map((node) => [node.id, groupOf(node, grouping)]))
 
-  const blocks = byModules
-    ? modules.map(([module, nodes]) =>
-        moduleBlock(
-          module,
+  const blocks = boxed
+    ? groups.map(([group, nodes]) =>
+        groupBlock(
+          group,
           nodes,
           view.edges.filter(
-            (edge) =>
-              moduleOf.get(edge.source) === module && moduleOf.get(edge.target) === module,
+            (edge) => groupOfId.get(edge.source) === group && groupOfId.get(edge.target) === group,
           ),
         ),
       )
@@ -332,28 +342,28 @@ export function layout(view: View, grouped: boolean): Layout {
         }
       })
 
-  const between = !byModules
+  const between = !boxed
     ? []
     : view.edges
         .map((edge) => ({
-          source: moduleOf.get(edge.source) as string,
-          target: moduleOf.get(edge.target) as string,
+          source: groupOfId.get(edge.source) as string,
+          target: groupOfId.get(edge.target) as string,
           kinds: edge.kinds,
         }))
         .filter((edge) => edge.source !== edge.target)
 
   const boxes = arrange(blocks, between)
   const placed = new Map<string, Box>()
-  const groups: Array<GroupBox> = []
+  const drawn: Array<GroupBox> = []
   for (const block of blocks) {
     const box = boxes.get(block.id) as Box
     shift(block.placed, box.x, box.y)
     for (const entry of block.placed) placed.set(entry[0], entry[1])
-    if (byModules) {
-      groups.push({ ...box, id: block.id, label: block.id, count: block.placed.size })
+    if (boxed) {
+      drawn.push({ ...box, id: block.id, label: block.id || '(root)', count: block.placed.size })
     }
   }
 
-  const box = bounds([...placed.values(), ...groups])
-  return { nodes: placed, groups, width: box.width, height: box.height }
+  const box = bounds([...placed.values(), ...drawn])
+  return { nodes: placed, groups: drawn, width: box.width, height: box.height }
 }

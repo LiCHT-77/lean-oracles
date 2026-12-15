@@ -1,13 +1,23 @@
 import OracleSource
-import Laws
+import LeanOracles
 import Lean.Elab.Command
 import Lean.Util.CollectAxioms
 
-open Lean LeanOracles
+open Lean Elab Command LeanOracles
+
+run_cmd do
+  let registered := (registry.getState (← getEnv)).qsort (·.decl.toString < ·.decl.toString)
+  let entries ← registered.mapM fun r => do
+    let decl := mkCIdent r.decl
+    match r.mode with
+    | .single cp => `($(mkCIdent ``Entry.single) $(quote cp) $decl)
+    | .trace => `($(mkCIdent ``Entry.trace) $decl)
+    | .constraint cp => `($(mkCIdent ``Entry.constraint) $(quote cp) $decl)
+  elabCommand (← `(def $(mkIdent `catalog) : List $(mkCIdent ``Entry) := [$entries,*]))
 
 -- Check the transitive closure, including the proof fields erased by compilation.
 run_cmd do
-  for ax in ← Lean.collectAxioms ``laws do
+  for ax in ← Lean.collectAxioms ``catalog do
     unless [``propext, ``Classical.choice, ``Quot.sound].contains ax do
       throwError "unauthorized axiom in laws: {ax}"
 
@@ -30,7 +40,7 @@ def main : IO Unit := do
   repeat
     let line ← input.getLine
     if line.isEmpty then break
-    let field : String × Json := match Json.parse line >>= execute laws with
+    let field : String × Json := match Json.parse line >>= execute catalog with
       | .error msg => ("error", msg)
       | .ok result => ("value", result)
     let response := Json.mkObj [("source", oracleSource), field]

@@ -134,7 +134,7 @@ function Overview({
             <kbd>F</kbd> explore from the selection
           </li>
           <li>
-            <kbd>G</kbd> module boxes
+            <kbd>G</kbd> next grouping
           </li>
           <li>
             <kbd>Esc</kbd> clear the selection

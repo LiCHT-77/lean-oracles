@@ -165,21 +165,29 @@ describe('viewer', () => {
     expect(drawn(container)).toContain('Fixture.Stock.reserve')
   })
 
-  it('groups the drawing by module until the reader turns it off', async () => {
+  it('groups the drawing by module, by namespace, or not at all', async () => {
     const container = await render()
-    const modules = () =>
+    const boxes = () =>
       [...container.querySelectorAll('.module-node-label')].map((node) => node.textContent)
-    expect(modules()).toEqual([
+    const group = async (value: string) => {
+      const select = container.querySelector<HTMLSelectElement>('.graph-controls select')!
+      await act(async () => {
+        select.value = value
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    }
+    expect(boxes()).toEqual([
       'Fixture.Core',
       'Fixture.Invariant',
       'Fixture.Inventory',
       'Fixture.Order',
       'Fixture.Payment',
     ])
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>('.graph-toolbar .toggle')!.click()
-    })
-    expect(modules()).toEqual([])
+    await group('namespace')
+    expect(location.search).toBe('?group=namespace')
+    expect(boxes()).toContain('Fixture.Stock')
+    await group('none')
+    expect(boxes()).toEqual([])
     expect(location.search).toBe('?group=off')
   })
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -74,7 +74,7 @@ try {
   cli('init --example')
   cli('init --example', { failure: /not empty/ })
   cli('generate')
-  const original = text('lean-oracles/Laws.lean')
+  const original = text('lean-oracles/Quota.lean')
   const generated = text('lean-oracles/laws.generated.ts')
   cli('generate')
   assert.equal(text('lean-oracles/laws.generated.ts'), generated)
@@ -96,31 +96,47 @@ try {
   write('lean-oracles/Main.lean', sdk.replace('run_cmd do', '-- run_cmd do'))
   cli('check', { failure: /differs from the installed SDK/ })
   write('lean-oracles/Main.lean', sdk)
-  write('lean-oracles/Laws.lean', original.replace('min p.', 'max p.'))
+  const lakefile = text('lean-oracles/lakefile.toml')
+  write('lean-oracles/lakefile.toml', lakefile.replace('# Generated', '# Edited'))
+  cli('check', { failure: /Refusing to overwrite unrecognized file/ })
+  write('lean-oracles/lakefile.toml', lakefile)
+  write('lean-oracles/bad-name.lean', '')
+  cli('check', { failure: /Not a usable Lean module path: bad-name.lean/ })
+  rmSync(app('lean-oracles/bad-name.lean'))
+  write('lean-oracles/Quota.lean', original.replace('min p.', 'max p.'))
   cli('generate', { failure: /proof audit failed/ })
-  write('lean-oracles/Laws.lean', original.replace('    omega', '    sorry'))
+  write('lean-oracles/Quota.lean', original.replace('    omega', '    sorry'))
   cli('generate', { failure: /sorry/ })
   write(
-    'lean-oracles/Laws.lean',
+    'lean-oracles/Quota.lean',
     original
-      .replace('def grant :', 'axiom bogus : False\ndef grant :')
+      .replace('@[oracle "grant"]', 'axiom bogus : False\n@[oracle "grant"]')
       .replace('    omega', '    exact False.elim bogus'),
   )
-  cli('generate', { failure: /unauthorized axiom in laws: bogus/ })
+  cli('generate', { failure: /unauthorized axiom in laws: Quota.bogus/ })
+  write('lean-oracles/Quota.lean', original.replace('end Quota', '@[oracle "cap"] def cap : Nat := 3\nend Quota'))
+  cli('generate', { failure: /@\[oracle\] needs a Law or a Constraint/ })
   assert.equal(text('lean-oracles/laws.generated.ts'), generated)
-  write('lean-oracles/Laws.lean', original + '\n-- Changed law file\n')
+  write('lean-oracles/Quota.lean', original + '\n-- Changed law file\n')
   run(bin('vitest'), ['run'], { failure: /Lean sources changed/ })
   cli('check', { failure: /stale/ })
-  write('lean-oracles/Laws.lean', original)
+  write('lean-oracles/Quota.lean', original)
   cli('eval quota.grant', { input: plan, failure: /Stale Lean executable/ })
   cli('check')
 
   console.log('Extract the declaration graph of the law project')
   cli('explore --port 70000', { failure: /Invalid --port/ })
+  mkdirSync(app('lean-oracles/Channel'))
+  write('lean-oracles/Channel/Status.lean', 'def Channel.fresh : Nat := 3\n')
   cli('explore --extract-only')
   const graph = JSON.parse(text('lean-oracles/.lake/explorer/graph.json'))
-  assert.equal(graph.rootModule, 'Laws')
-  for (const id of ['grant', 'laws', 'Request']) {
+  assert.equal(graph.rootModule, 'OracleSource')
+  assert.equal(graph.projectName, 'lean-oracles')
+  assert.deepEqual(graph.scope, ['Channel', 'Quota'])
+  assert.equal(graph.nodes.find((node) => node.id === 'Channel.fresh')?.module, 'Channel.Status')
+  assert.match(text('lean-oracles/lakefile.toml'), /roots = \["Channel","Quota"\]/)
+  rmSync(app('lean-oracles/Channel'), { recursive: true })
+  for (const id of ['Quota.grant', 'Quota.Request']) {
     assert.ok(
       graph.nodes.some((node) => node.id === id),
       id + ' is missing from ' + graph.nodes.length + ' extracted nodes',
@@ -171,7 +187,7 @@ try {
   console.log('Check unexercised laws, ordered events and relational verdicts')
   cli('init --dir more')
   cli('generate --dir more', { failure: /No laws registered/ })
-  copyFileSync(join(root, 'skills/lean-oracles/references/MoreLaws.lean'), app('more/Laws.lean'))
+  copyFileSync(join(root, 'skills/lean-oracles/references/MoreLaws.lean'), app('more/More.lean'))
   cli('generate --dir more')
   cli('verify --dir more', { failure: /No matching Oracles registration.*audit.steps, size.bound/ })
   write(

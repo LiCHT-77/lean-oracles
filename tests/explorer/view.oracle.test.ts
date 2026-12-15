@@ -199,6 +199,7 @@ function resolve(history: History): Plan {
     leanVersion: '4.35.0',
     projectName: 'generated',
     rootModule: 'M',
+    scope: ['M'],
     modules: ['M'],
     sourceDigest: '0',
     sourceFiles: [],

@@ -6,7 +6,7 @@ Lean 4 に law を定義して証明し、同じ定義から生成したモデ�
 
 | 場所 | 役割 |
 | --- | --- |
-| `Laws.lean` と `Laws/*.lean` | 仕様の唯一の編集元です。識別子、説明、根拠、限界、命題、モデル、証明を定義します。 |
+| `*.lean` | 仕様の唯一の編集元です。識別子、説明、根拠、限界、命題、モデル、証明を定義し、`@[oracle]` で公開します。 |
 | `laws.generated.ts` | Lean をコンパイルして得たカタログから生成します。ID と単一観測点はリテラル型になります。 |
 | `*.oracle.test.ts` | どの履歴を発生させ、実装のどこを観測するかを定義します。 |
 | `@tanstack/oracles` | `oracleProperty` で登録し、履歴の実行、縮小、到達確認、校正、再実行、変異検査を担います。 |
@@ -34,7 +34,7 @@ npx --no -- oracle-gaps --package . --source lean-oracles/quota.ts --seed 734 --
 
 | コマンド | 内容 |
 | --- | --- |
-| `init` | 空のカタログと専用の Lake プロジェクトを作成します。既存の空でないディレクトリには書き込みません。 |
+| `init` | law を持たない専用の Lake プロジェクトを作成します。既存の空でないディレクトリには書き込みません。 |
 | `init --example` | 契約文書、払い出しの law、サンプル実装、固定履歴、生成履歴、校正付きテストを作成します。 |
 | `generate` | 証明を検査してネイティブ実行ファイルをビルドし、生成モジュールを更新します。空カタログ、重複 ID、空の根拠などはエラーになります。 |
 | `check` | Lean を再ビルドし、追跡中の生成モジュールと照合します。生成モジュールは書き換えません。 |
@@ -45,12 +45,14 @@ npx --no -- oracle-gaps --package . --source lean-oracles/quota.ts --seed 734 --
 
 ### 1. 契約とモデルを Lean で結び付けます
 
-次は `init --example` で作成する `Laws.lean` です。`holds` は結果に課す条件を表し、`correct` は条件を満たす結果が参照モデルの出力と一致することを双方向に証明します。
+次は `init --example` で作成する `Quota.lean` です。`holds` は結果に課す条件を表し、`correct` は条件を満たす結果が参照モデルの出力と一致することを双方向に証明します。
 
 ```lean
 import LeanOracles
 
 open Lean LeanOracles
+
+namespace Quota
 
 structure Request where
   requested : Nat
@@ -58,6 +60,7 @@ structure Request where
   deriving FromJson, ToJson
 
 /-- The greatest feasible grant is unique. -/
+@[oracle "grant"]
 def grant : Law Request Nat where
   id := "quota.grant"
   statement := "For every request, grant the largest count within both request and availability."
@@ -70,14 +73,14 @@ def grant : Law Request Nat where
     intro p n
     omega
 
-def laws : List Entry := [.single "grant" grant]
+end Quota
 ```
 
 | 登録方法 | 証明の対象と実行時の判定 |
 | --- | --- |
-| `.single "grant" grant` | `Law P A` で一意の結果を扱います。指定した観測点が 1 回だけ現れ、値が一致することを検査します。 |
-| `.trace audit` | `Law P (List (Event A))` を使います。観測点ごとに名前、順序、個数、値を比較し、最初の相違を報告します。 |
-| `.constraint "size" selection` | `Constraint P S A` を使います。`holds p trace ↔ accepts (model p) trace = true` を証明し、Lean が複数の正解を許す観測列を判定します。 |
+| `@[oracle "grant"]` を `Law P A` に付ける | 一意の結果を扱います。指定した観測点が 1 回だけ現れ、値が一致することを検査します。 |
+| `@[oracle]` を `Law P (List (Event A))` に付ける | 観測点ごとに名前、順序、個数、値を比較し、最初の相違を報告します。 |
+| `@[oracle "size"]` を `Constraint P S A` に付ける | `holds p trace ↔ accepts (model p) trace = true` を証明し、Lean が複数の正解を許す観測列を判定します。 |
 
 複数の観測点と制約の実例は [MoreLaws.lean](skills/lean-oracles/references/MoreLaws.lean) にあります。制約の例では上限 6 に対して 3 と 6 のどちらも許します。7 や観測点の欠落は拒否します。制約型の `check` では JS 側で復元した要約を信用せず、元の計画から Lean 側で要約を再計算します。
 
@@ -161,18 +164,18 @@ oracleProperty({
 }
 ```
 
-`Laws.lean`、関連モジュール、`laws.generated.ts`、テスト、SDK ファイルはバージョン管理の対象です。`.lake/` と `OracleSource.lean` はローカルで再作成します。CI では `npm ci` の後に `npm run laws:verify` を実行します。先に `generate` を実行すると生成漏れを隠すため、CI では生成モジュールを更新しません。自動整形の対象から `**/laws.generated.ts` を除外します。
+Lean のモジュール、`laws.generated.ts`、テスト、SDK ファイルはバージョン管理の対象です。`.lake/` と `OracleSource.lean` はローカルで再作成します。CI では `npm ci` の後に `npm run laws:verify` を実行します。先に `generate` を実行すると生成漏れを隠すため、CI では生成モジュールを更新しません。自動整形の対象から `**/laws.generated.ts` を除外します。
 
 `verify` は今回の Vitest 実行で Oracles が記録した ID と authority、同一ソースに対応するモデルと判定の通過を照合します。別の既存 oracle と共存できます。各 law につき最低 1 回の通過を確認します。履歴の網羅性や、テスト自体が適切な観測を行うことまでは保証しません。
 
 ## 検証範囲と運用上の制約
 
 - **証明の範囲**　Lean の型の上で述語と計算の一致を証明します。自然言語の契約を正しく形式化したか、JSON コーデックが意味を保つか、実装が全入力で仕様に従うかは別の検証対象です。TypeScript の検査対象は Oracles が実際に実行した履歴です。
-- **証明の検査**　警告をエラーとして扱い、`Lean.collectAxioms` で `laws` が推移的に依存する公理を調べます。許可するのは `propext`、`Classical.choice`、`Quot.sound` の 3 つです。`sorry`、独自公理、`native_decide` などによる追加の公理依存を拒否します。信用できるプロジェクトを対象とし、任意の Lean コードを隔離する仕組みはありません。
+- **証明の検査**　警告をエラーとして扱い、`Lean.collectAxioms` で `@[oracle]` を付けた宣言が推移的に依存する公理を調べます。許可するのは `propext`、`Classical.choice`、`Quot.sound` の 3 つです。`sorry`、独自公理、`native_decide` などによる追加の公理依存を拒否します。信用できるプロジェクトを対象とし、任意の Lean コードを隔離する仕組みはありません。
 - **同期の確認**　CLI はプロジェクト内の Lean ソースと SDK 設定について、相対パスと改行を正規化した内容から SHA-256 を計算します。生成モジュールの読込時と実行ファイルの応答で照合します。長時間動くホストで再読込する場合は `closeLeanModels()` で接続を解放できます。
 - **JSON の境界**　文字列、真偽値、null、負のゼロを除く安全な整数、密な配列、通常のオブジェクトを扱います。小数や任意精度整数は契約で文字列などの表現を決めます。計画の余分なフィールドや数値の変換損失は失敗として扱います。通信エラーやモデルの不正な応答は検査環境のエラーとして扱います。
 - **実行環境**　Node.js の worker thread からビルド済み Lean プロセスと改行区切りの JSON で通信します。同期の `model` と `check` の呼び出し間でプロセスを再利用します。通信は 1 方向につき最大 8 MiB、ネストは最大 128 階層、1 要求の時間制限は 15 秒です。ブラウザ実行には対応していません。生成モジュールは対応する Lean プロジェクトと同じ場所で Vitest から読み込みます。
-- **プロジェクト構成**　0.1.0 は固定の Lake 設定と標準ライブラリを使います。SDK 管理下の `Main.lean`、`LeanOracles.lean`、`lean-toolchain`、`lakefile.toml`、`lake-manifest.json` が配布版から変更されている場合は停止します。独自モジュールは `Laws/` に置いて `Laws.lean` から import します。
+- **プロジェクト構成**　0.1.0 は標準ライブラリだけを使います。SDK 管理下の `Main.lean`、`LeanOracles.lean`、`lean-toolchain`、`lake-manifest.json` が配布版から変更されている場合は停止します。`lakefile.toml` と `OracleSource.lean` は CLI がビルドのたびに生成します。プロジェクト内の `.lean` ファイルはすべて import されるので、`Channel/Status.lean` のように置くだけでモジュール `Channel.Status` になります。
 
 ## エージェント用スキルとソース版
 

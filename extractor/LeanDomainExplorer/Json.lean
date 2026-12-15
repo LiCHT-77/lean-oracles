@@ -62,6 +62,7 @@ def Graph.json (g : Graph) : Json :=
     ("leanVersion", str g.leanVersion),
     ("projectName", str g.projectName),
     ("rootModule", str g.rootModule),
+    ("scope", Json.arr (g.scope.map str)),
     ("modules", Json.arr (g.modules.map str)),
     ("sourceDigest", str g.sourceDigest),
     ("sourceFiles", Json.arr (g.sourceFiles.map SourceFile.json)),

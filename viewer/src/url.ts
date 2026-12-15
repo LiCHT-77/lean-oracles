@@ -1,3 +1,4 @@
+import { GROUPINGS, type Grouping } from './layout'
 import { DECL_KINDS, EDGE_KINDS, type DeclKind, type DomainGraph, type EdgeKind } from './types'
 import {
   LENS_NAMES,
@@ -13,14 +14,13 @@ import {
 export interface Exploration {
   options: ViewOptions
   selected: string | null
-  /** Draw a box per module around the declarations it declares. */
-  grouped: boolean
+  grouping: Grouping
 }
 
 const DIRECTIONS: ReadonlyArray<Direction> = ['downstream', 'upstream', 'both']
 
 export function initialExploration(graph: DomainGraph): Exploration {
-  return { options: openingOptions(graph), selected: null, grouped: true }
+  return { options: openingOptions(graph), selected: null, grouping: 'module' }
 }
 
 function sameSet<T>(a: ReadonlySet<T>, b: ReadonlyArray<T>): boolean {
@@ -39,7 +39,8 @@ export function toQuery(exploration: Exploration, graph: DomainGraph): string {
   set('sel', exploration.selected)
   if (options.depth !== base.depth) set('depth', options.depth === Infinity ? 'all' : String(options.depth))
   if (options.direction !== base.direction) set('dir', options.direction)
-  if (!exploration.grouped) set('group', 'off')
+  if (exploration.grouping !== 'module')
+    set('group', exploration.grouping === 'none' ? 'off' : exploration.grouping)
   if (options.showExternal) set('external', 'on')
 
   const lens = lensOf(options)
@@ -75,6 +76,7 @@ export function fromQuery(search: string, graph: DomainGraph): Exploration {
   const depth = query.get('depth')
   const direction = query.get('dir')
   const lens = query.get('lens')
+  const group = query.get('group') === 'off' ? 'none' : query.get('group')
   const namespaces = subset(
     query.get('ns'),
     graph.nodes.map((node) => node.namespace),
@@ -85,7 +87,7 @@ export function fromQuery(search: string, graph: DomainGraph): Exploration {
 
   return {
     selected: known(query.get('sel'), graph),
-    grouped: query.get('group') !== 'off',
+    grouping: GROUPINGS.includes(group as Grouping) ? (group as Grouping) : base.grouping,
     options: {
       ...base.options,
       ...filters,

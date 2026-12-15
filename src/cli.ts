@@ -5,7 +5,16 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { extract, serve } from './explore.js'
 import { verify } from './verify.js'
-import { executable, fingerprint, managed, read, root, verifyFile, writeStamp } from './project.js'
+import {
+  executable,
+  fingerprint,
+  managed,
+  read,
+  root,
+  verifyFile,
+  writeLakefile,
+  writeStamp,
+} from './project.js'
 import { catalog, decode, encode, MAX_BYTES, TIMEOUT_MS } from './protocol.js'
 
 const usage = `lean-oracles <command> [--dir lean-oracles]
@@ -20,14 +29,14 @@ const usage = `lean-oracles <command> [--dir lean-oracles]
 
 function init(dir: string, example: boolean) {
   if (existsSync(dir) && readdirSync(dir).length) throw Error('Directory is not empty: ' + dir)
-  const template = join(root, 'templates', example ? 'example' : '')
+  const template = join(root, 'templates', 'example')
   const files = new Map<string, string>([
     ['.gitignore', '.lake/\nOracleSource.lean\n'],
-    ['Laws.lean', read(join(template, 'Laws.lean'))],
+    ['lakefile.toml', read(join(root, 'lean', 'lakefile.toml'))],
   ])
   for (const file of managed) files.set(file, read(join(root, 'lean', file)))
   if (example) {
-    for (const file of ['Contract.md', 'quota.ts', 'quota.oracle.test.ts']) {
+    for (const file of ['Contract.md', 'Quota.lean', 'quota.ts', 'quota.oracle.test.ts']) {
       files.set(file, read(join(template, file)))
     }
     // The gap check must be able to read owns as a literal at the call site.
@@ -49,6 +58,7 @@ function init(dir: string, example: boolean) {
 }
 
 function build(dir: string, digest: string) {
+  writeLakefile(dir)
   writeStamp(dir, digest)
   const result = spawnSync('lake', ['build', 'oracle-model'], {
     cwd: dir,
@@ -58,7 +68,7 @@ function build(dir: string, digest: string) {
   if (result.error)
     throw Error('Cannot start lake. Install elan and the pinned Lean toolchain. ' + result.error.message)
   if (result.status !== 0)
-    throw Error('Lean build or proof audit failed. Fix Laws.lean above. laws.generated.ts is unchanged.')
+    throw Error('Lean build or proof audit failed. Fix the Lean source above. laws.generated.ts is unchanged.')
   if (fingerprint(dir) !== digest) throw Error('Lean sources changed during build')
 }
 

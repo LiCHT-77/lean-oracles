@@ -17,7 +17,7 @@ describe('the link a view writes', () => {
       {
         ...initial,
         selected: 'Fixture.Stock',
-        grouped: false,
+        grouping: 'none' as const,
         options: {
           ...initial.options,
           focus: 'Fixture.Order',
@@ -37,7 +37,7 @@ describe('the link a view writes', () => {
     const explored = {
       ...initial,
       selected: 'Fixture.Stock.reserve',
-      grouped: false,
+      grouping: 'none' as const,
       options: {
         ...initial.options,
         focus: 'Fixture.Stock',
@@ -60,6 +60,13 @@ describe('the link a view writes', () => {
     expect(toQuery(structure, graph)).toBe('lens=structure')
     expect(fromQuery('lens=structure', graph)).toEqual(structure)
     expect(fromQuery('lens=everything', graph).options.showInternal).toBe(true)
+  })
+
+  it('names the grouping unless it is the module boxes the viewer opens with', () => {
+    const byNamespace = { ...initial, grouping: 'namespace' as const }
+    expect(toQuery(byNamespace, graph)).toBe('group=namespace')
+    expect(fromQuery('group=namespace', graph)).toEqual(byNamespace)
+    expect(fromQuery('group=unknown', graph).grouping).toBe('module')
   })
 
   it('drops a declaration this graph does not have', () => {

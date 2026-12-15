@@ -11,6 +11,7 @@ open Lean Meta
 
 structure Scope where
   rootModule : Name
+  prefixes : Array Name
   sourceRoot : System.FilePath
   includeExternal : Bool
   deriving Inhabited
@@ -26,7 +27,7 @@ def moduleRelPath (m : Name) : String :=
   "/".intercalate (m.components.map Lean.Name.toString) ++ ".lean"
 
 def Scope.ownsModule (scope : Scope) (m : Name) : Bool :=
-  scope.rootModule.isPrefixOf m
+  scope.prefixes.any (·.isPrefixOf m)
 
 def readSnapshot (scope : Scope) (modules : Array Name) : IO Snapshot := do
   let mut lines : Std.HashMap String (Array String) := {}
@@ -270,10 +271,11 @@ def buildGraph (scope : Scope) (projectName : String) (snap : Snapshot) : MetaM 
     nodes := nodes.push (← nodeOf snap m ci none { isInternal := false, parent := none } true)
 
   return {
-    schemaVersion := 2
+    schemaVersion := 3
     leanVersion := Lean.versionString
     projectName := projectName
     rootModule := scope.rootModule.toString
+    scope := scope.prefixes.map Lean.Name.toString
     modules := (projectModules scope env).map Lean.Name.toString
     sourceFiles := snap.files
     sourceDigest := snap.digest

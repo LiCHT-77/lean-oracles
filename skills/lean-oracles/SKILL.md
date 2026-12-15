@@ -9,18 +9,21 @@ law は 1 件ずつ追加します。まとめて書くと、落ちた検査が�
 
 ## 1. Lean に定義する
 
-`lean-oracles/Laws.lean` に書き、大きくなったら `lean-oracles/Laws/*.lean` に分けて import します。
+`lean-oracles/` の下の好きなファイルに書き、`@[oracle]` を付けて公開します。`lean-oracles/Channel/Status.lean` はモジュール `Channel.Status` になり、プロジェクト内の `.lean` ファイルはすべてビルドされます。新しいファイルを足したら `generate` を実行し、`lakefile.toml` と import を更新します。
 
 ```lean
 import LeanOracles
 
 open Lean LeanOracles
 
+namespace Quota
+
 structure Request where
   requested : Nat
   available : Nat
   deriving FromJson, ToJson
 
+@[oracle "grant"]
 def grant : Law Request Nat where
   id := "quota.grant"
   statement := "For every request, grant the largest count within both request and availability."
@@ -33,7 +36,7 @@ def grant : Law Request Nat where
     intro p n
     omega
 
-def laws : List Entry := [.single "grant" grant]
+end Quota
 ```
 
 - `holds` は結果に課す条件、`model` は参照実装です。`holds` を `model` の別名にせず、`correct` で全入力の同値性を証明します。
@@ -44,11 +47,11 @@ def laws : List Entry := [.single "grant" grant]
 
 | 登録 | 型 | 実行時の判定 |
 | --- | --- | --- |
-| `.single "grant" grant` | `Law P A` | 指定の観測点が 1 回だけ現れ、値が `model` と一致する |
-| `.trace audit` | `Law P (List (Event A))` | 観測点の名前、順序、個数、値を比較し、最初の相違を報告する |
-| `.constraint "size" selection` | `Constraint P S A` | `accepts` で判定し、複数の正解を許す |
+| `@[oracle "grant"]` | `Law P A` | 指定の観測点が 1 回だけ現れ、値が `model` と一致する |
+| `@[oracle]` | `Law P (List (Event A))` | 観測点の名前、順序、個数、値を比較し、最初の相違を報告する |
+| `@[oracle "size"]` | `Constraint P S A` | `accepts` で判定し、複数の正解を許す |
 
-`.trace` と `.constraint` の実例は [MoreLaws.lean](references/MoreLaws.lean) にあります。
+trace と constraint の実例は [MoreLaws.lean](references/MoreLaws.lean) にあります。
 
 ## 2. 生成する
 
