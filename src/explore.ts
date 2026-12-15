@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { existsSync, readFileSync } from 'node:fs'
-import { extname, join, normalize, resolve } from 'node:path'
-import { root, roots, writeLakefile } from './project.js'
+import { basename, extname, join, normalize, resolve } from 'node:path'
+import { fingerprint, root, roots, writeLakefile, writeStamp } from './project.js'
 
 const extractor = join(root, 'extractor')
 const bundle = join(root, 'dist', 'viewer')
@@ -27,16 +27,17 @@ function lake(args: string[], cwd: string) {
 export function extract(dir: string, output: string) {
   lake(['build', 'ldx'], extractor)
   writeLakefile(dir)
-  lake(['build', '+Laws'], dir)
+  writeStamp(dir, fingerprint(dir))
+  lake(['build', '+OracleSource'], dir)
   lake(
     [
       'env',
       join(extractor, '.lake', 'build', 'bin', 'ldx'),
       '--root',
-      'Laws',
+      'OracleSource',
       ...roots(dir).flatMap((name) => ['--scope', name]),
-      '--exclude',
-      'laws',
+      '--name',
+      basename(resolve(dir)),
       '--source-root',
       resolve(dir),
       '--pretty',

@@ -2,6 +2,9 @@ import LeanOracles
 
 open Lean LeanOracles
 
+namespace More
+
+@[oracle]
 def audit : Law Nat (List (Event Nat)) where
   id := "audit.steps"
   statement := "Observe the original value followed by its successor."
@@ -15,6 +18,7 @@ def within (cap : Nat) : List (Event Nat) → Prop
   | [e] => e.checkpoint = "size" ∧ e.value ≤ cap
   | _ => False
 
+@[oracle "size"]
 def selection : Constraint Nat Nat Nat where
   id := "size.bound"
   statement := "Report exactly one size within the supplied bound."
@@ -32,5 +36,4 @@ def selection : Constraint Nat Nat Nat where
     | [_] => simp [within]
     | _ :: _ :: _ => simp [within]
 
-def laws : List Entry := [.trace audit, .constraint "size" selection]
-
+end More

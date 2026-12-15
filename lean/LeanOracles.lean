@@ -1,6 +1,8 @@
 import Lean.Data.Json.Parser
 import Lean.Data.Json.Printer
 import Lean.Data.Json.FromToJson.Basic
+import Lean.Attributes
+import Lean.EnvExtension
 
 open Lean
 
@@ -77,5 +79,40 @@ def Entry.judge (e : Entry) (plan observations : Json) : Except String Json := d
     | .ok events => return toJson (law.accepts summary events)
     | .error _ => return toJson false
   | _ => throw "only constraint entries support judge"
+
+inductive Mode where
+  | single (checkpoint : String)
+  | trace
+  | constraint (checkpoint : String)
+  deriving Inhabited
+
+structure Registration where
+  decl : Name
+  mode : Mode
+  deriving Inhabited
+
+initialize registry : SimplePersistentEnvExtension Registration (Array Registration) ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := Array.push
+    addImportedFn := fun imported => imported.foldl (· ++ ·) #[]
+  }
+
+syntax (name := oracle) "oracle" (ppSpace str)? : attr
+
+initialize registerBuiltinAttribute {
+  name := `oracle
+  descr := "Serve a Law or Constraint through lean-oracles. The string names the checkpoint; a Law without one serves a trace."
+  add := fun decl stx kind => do
+    unless kind == .global do throwError "@[oracle] cannot be local or scoped"
+    let checkpoint := stx[1].getOptional?.bind (·.isStrLit?)
+    let some info := (← getEnv).find? decl | throwError "unknown declaration {decl}"
+    let mode ← match info.type.consumeMData.getAppFn.constName?, checkpoint with
+      | some ``Law, some cp => pure (.single cp)
+      | some ``Law, none => pure .trace
+      | some ``Constraint, some cp => pure (.constraint cp)
+      | some ``Constraint, none => throwError "@[oracle] on a Constraint needs a checkpoint name"
+      | _, _ => throwError "@[oracle] needs a Law or a Constraint, not {info.type}"
+    modifyEnv (registry.addEntry · { decl, mode })
+}
 
 end LeanOracles
