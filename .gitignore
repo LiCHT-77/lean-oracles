@@ -5,3 +5,5 @@ dist/
 .pi/
 .DS_Store
 .integration-app-*/
+.generated/
+.elan/
