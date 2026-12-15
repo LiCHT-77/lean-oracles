@@ -161,7 +161,9 @@ try {
   assert.match(text('lean-oracles/lakefile.toml'), /roots = \["Laws","Quota"\]/)
   rmSync(app('lean-oracles/Quota'), { recursive: true })
   write('lean-oracles/Laws.lean', original)
-  for (const id of ['grant', 'laws', 'Request']) {
+  assert.ok(!graph.nodes.some((node) => node.id === 'laws'))
+  assert.ok(!graph.edges.some((edge) => edge.source === 'laws' || edge.target === 'laws'))
+  for (const id of ['grant', 'Request']) {
     assert.ok(
       graph.nodes.some((node) => node.id === id),
       id + ' is missing from ' + graph.nodes.length + ' extracted nodes',

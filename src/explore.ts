@@ -35,6 +35,8 @@ export function extract(dir: string, output: string) {
       '--root',
       'Laws',
       ...roots(dir).flatMap((name) => ['--scope', name]),
+      '--exclude',
+      'laws',
       '--source-root',
       resolve(dir),
       '--pretty',
