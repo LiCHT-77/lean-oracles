@@ -16,7 +16,7 @@
   "include": [
     "viewer/src",
     "tests/explorer",
-    "vite.config.ts",
-    "vitest.explorer.config.ts"
+    "viewer/vite.config.ts",
+    "viewer/vitest.config.ts"
   ]
 }

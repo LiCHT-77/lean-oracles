@@ -11,13 +11,13 @@ fi
 
 scripts/extract.sh fixtures Fixture
 npm run explore:typecheck
-npx vitest run --config vitest.explorer.config.ts
+npx vitest run --config viewer/vitest.config.ts
 
 gaps="$(mktemp)"
-npx oracle-gaps --package . --source viewer/src/view.ts --config vitest.explorer.config.ts | tee "$gaps"
+npx oracle-gaps --package . --source viewer/src/view.ts --config viewer/vitest.config.ts | tee "$gaps"
 grep -q 'oracle-gaps: done completed, 0 gaps' "$gaps" || {
   echo "the oracle leaves gaps in viewer/src/view.ts" >&2
   exit 1
 }
 
-npx vite build
+npx vite build --config viewer/vite.config.ts

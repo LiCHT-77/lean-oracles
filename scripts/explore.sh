@@ -12,4 +12,4 @@ fi
 
 [ -d node_modules ] || npm install
 scripts/extract.sh "$@"
-exec npx vite
+exec npx vite --config viewer/vite.config.ts

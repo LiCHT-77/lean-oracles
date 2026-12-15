@@ -115,6 +115,19 @@ try {
   cli('eval quota.grant', { input: plan, failure: /Stale Lean executable/ })
   cli('check')
 
+  console.log('Extract the declaration graph of the law project')
+  cli('explore --port 70000', { failure: /Invalid --port/ })
+  cli('explore --extract-only')
+  const graph = JSON.parse(text('lean-oracles/.lake/explorer/graph.json'))
+  assert.equal(graph.rootModule, 'Laws')
+  for (const id of ['grant', 'laws', 'Request']) {
+    assert.ok(
+      graph.nodes.some((node) => node.id === id),
+      id + ' is missing from ' + graph.nodes.length + ' extracted nodes',
+    )
+  }
+  assert.match(text('node_modules/lean-oracles/dist/viewer/index.html'), /id="root"/)
+
   console.log('Exercise a real regression and replay it before and after the fix')
   const production = text('lean-oracles/quota.ts')
   write(

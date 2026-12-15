@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
+import { extract, serve } from './explore.js'
 import { verify } from './verify.js'
 import { executable, fingerprint, managed, read, root, verifyFile, writeStamp } from './project.js'
 import { catalog, decode, encode, MAX_BYTES, TIMEOUT_MS } from './protocol.js'
@@ -14,6 +15,7 @@ const usage = `lean-oracles <command> [--dir lean-oracles]
   check             Rebuild Lean and fail if the tracked bindings are stale.
   verify [--config file]  Check, run Vitest and require every law to be exercised.
   eval <id>         Evaluate a plan from JSON stdin using a checked build.
+  explore [--port 5173] [--extract-only]  Extract the declaration graph and browse it.
   --version         Print the package version.`
 
 function init(dir: string, example: boolean) {
@@ -82,6 +84,8 @@ function main() {
       dir: { type: 'string', default: 'lean-oracles' },
       example: { type: 'boolean' },
       config: { type: 'string' },
+      port: { type: 'string' },
+      'extract-only': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -92,15 +96,24 @@ function main() {
   const [command, id] = positionals
   if (
     !command ||
-    !['init', 'generate', 'check', 'verify', 'eval'].includes(command) ||
+    !['init', 'generate', 'check', 'verify', 'eval', 'explore'].includes(command) ||
     positionals.length !== (command === 'eval' ? 2 : 1) ||
     (values.example && command !== 'init') ||
-    (values.config !== undefined && command !== 'verify')
+    (values.config !== undefined && command !== 'verify') ||
+    ((values.port !== undefined || values['extract-only']) && command !== 'explore')
   ) {
     throw Error(usage)
   }
   const dir = resolve(values.dir)
   if (command === 'init') return init(dir, !!values.example)
+  if (command === 'explore') {
+    const port = Number(values.port ?? 5173)
+    if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('Invalid --port')
+    const graph = join(dir, '.lake', 'explorer', 'graph.json')
+    extract(dir, graph)
+    if (values['extract-only']) return console.log('Wrote ' + graph)
+    return serve(graph, port)
+  }
   const digest = fingerprint(dir)
   if (command !== 'eval') build(dir, digest)
   const rows = catalog(run(dir, digest, { op: 'list' }))

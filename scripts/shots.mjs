@@ -8,7 +8,7 @@ import { mkdirSync } from 'node:fs'
 const out = '.generated/shots'
 mkdirSync(out, { recursive: true })
 
-const server = await createServer({ configFile: 'vite.config.ts', server: { port: 5178 } })
+const server = await createServer({ configFile: 'viewer/vite.config.ts', server: { port: 5178 } })
 await server.listen()
 const base = server.resolvedUrls?.local?.[0] ?? 'http://localhost:5178/'
 
