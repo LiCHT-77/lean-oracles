@@ -14,7 +14,7 @@ structure Request where
 def grant : Law Request Nat where
   id := "quota.grant"
   statement := "For every request, grant the largest count within both request and availability."
-  authority := "Contract.md §1"
+  authority := "Design decision of this example"
   limits := "Natural numbers in the JSON safe-integer range. No concurrent reservations."
   holds := fun p n =>
     n ≤ p.requested ∧ n ≤ p.available ∧ (n = p.requested ∨ n = p.available)

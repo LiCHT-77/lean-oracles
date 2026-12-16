@@ -35,7 +35,7 @@ npx --no -- oracle-gaps --package . --source lean-oracles/quota.ts --seed 734 --
 | コマンド | 内容 |
 | --- | --- |
 | `init` | law を持たない専用の Lake プロジェクトを作成します。既存の空でないディレクトリには書き込みません。 |
-| `init --example` | 契約文書、払い出しの law、サンプル実装、固定履歴、生成履歴、校正付きテストを作成します。 |
+| `init --example` | 払い出しの law、サンプル実装、固定履歴、生成履歴、校正付きテストを作成します。 |
 | `generate` | 証明を検査してネイティブ実行ファイルをビルドし、生成モジュールを更新します。空カタログ、重複 ID、空の根拠などはエラーになります。 |
 | `check` | Lean を再ビルドし、追跡中の生成モジュールと照合します。生成モジュールは書き換えません。 |
 | `verify [--config file]` | `check` に続いてローカルの `vitest run` を実行します。該当する Oracles 登録と、各 law のモデルを使って通過した判定の両方を要求します。 |
@@ -64,7 +64,7 @@ structure Request where
 def grant : Law Request Nat where
   id := "quota.grant"
   statement := "For every request, grant the largest count within both request and availability."
-  authority := "Contract.md §1"
+  authority := "Design decision of this example"
   limits := "Natural numbers in the JSON safe-integer range. No concurrent reservations."
   holds := fun p n =>
     n ≤ p.requested ∧ n ≤ p.available ∧ (n = p.requested ∨ n = p.available)
