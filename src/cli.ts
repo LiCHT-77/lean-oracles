@@ -36,7 +36,7 @@ function init(dir: string, example: boolean) {
   ])
   for (const file of managed) files.set(file, read(join(root, 'lean', file)))
   if (example) {
-    for (const file of ['Contract.md', 'Quota.lean', 'quota.ts', 'quota.oracle.test.ts']) {
+    for (const file of ['Quota.lean', 'quota.ts', 'quota.oracle.test.ts']) {
       files.set(file, read(join(template, file)))
     }
     // The gap check must be able to read owns as a literal at the call site.

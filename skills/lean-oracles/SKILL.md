@@ -27,7 +27,7 @@ structure Request where
 def grant : Law Request Nat where
   id := "quota.grant"
   statement := "For every request, grant the largest count within both request and availability."
-  authority := "Contract.md §1"
+  authority := "Design decision of this example"
   limits := "Natural numbers in the JSON safe-integer range. No concurrent reservations."
   holds := fun p n =>
     n ≤ p.requested ∧ n ≤ p.available ∧ (n = p.requested ∨ n = p.available)
@@ -40,7 +40,7 @@ end Quota
 ```
 
 - `holds` は結果に課す条件、`model` は参照実装です。`holds` を `model` の別名にせず、`correct` で全入力の同値性を証明します。
-- `authority` は契約文書の節を指します。空文字列、ID の重複、空のカタログは `generate` がエラーにします。
+- `authority` は law の根拠を示します。空文字列、ID の重複、空のカタログは `generate` がエラーにします。
 - `sorry`、独自公理、`native_decide` は使えません。`generate` が公理依存を検査します。
 
 登録方法は 3 つです。
@@ -102,7 +102,7 @@ npx --no -- oracle-gaps --package . --source lean-oracles/quota.ts --seed 734
 
 ## 変更の種類別の入口
 
-- 仕様が変わる場合は契約文書の更新から。手順 1 に戻ります。
+- 仕様が変わる場合は手順 1 に戻ります。
 - 実装だけの変更は手順 4 だけ。承認済みの law と生成物は維持します。
 - 既存の `oracleProperty` の Lean 化は手順 1 から。ID、`owns`、履歴、seed、校正を引き継ぎ、TypeScript の期待値を削除します。
 - 反例が出たら、契約、Lean 定義、JSON 変換、driver、実装の順に疑います。固定履歴にして修正前に赤、修正後に緑を確認します。採用済みの law を弱めて通さないでください。
