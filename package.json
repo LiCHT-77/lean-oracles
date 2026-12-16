@@ -1,6 +1,6 @@
 {
   "name": "lean-oracles",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Proof-backed Lean 4 laws and executable models for @tanstack/oracles",
   "type": "module",
   "engines": {
@@ -42,7 +42,10 @@
     "extractor/lake-manifest.json",
     "extractor/LICENSE.lean-atlas",
     "extractor/**/*.lean",
-    "lean",
+    "lean/*.toml",
+    "lean/lean-toolchain",
+    "lean/lake-manifest.json",
+    "lean/*.lean",
     "templates",
     "skills",
     "README.md"
