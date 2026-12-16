@@ -13,7 +13,7 @@ Lean 4 に law を定義して証明し、同じ定義から生成したモデ�
 
 ## 配布物を使った実行
 
-バージョン 0.1.0 は Node.js 22.13 以上の ESM プロジェクト向けです。検証には Node.js 24、TypeScript 5.9.3、`@tanstack/oracles` 0.0.7、Vitest 4.1.12、fast-check 4.11.0、Lean 4.36.0 を使いました。Lean と Lake は外部ツールです。[elan](https://github.com/leanprover/elan) を利用する場合、生成したプロジェクトの `lean-toolchain` がバージョンを指定します。パッケージに Lean のバイナリやインストール時スクリプトは含まれません。
+バージョン 0.2.0 は Node.js 22.13 以上の ESM プロジェクト向けです。検証には Node.js 24、TypeScript 5.9.3、`@tanstack/oracles` 0.0.7、Vitest 4.1.12、fast-check 4.11.0、Lean 4.36.0 を使いました。Lean と Lake は外部ツールです。[elan](https://github.com/leanprover/elan) を利用する場合、生成したプロジェクトの `lean-toolchain` がバージョンを指定します。パッケージに Lean のバイナリやインストール時スクリプトは含まれません。
 
 次のコマンドは npm プロジェクトのルートで動作します。既存の Oracles プロジェクトでは互換性のある依存関係をそのまま使えます。
 
@@ -175,7 +175,7 @@ Lean のモジュール、`laws.generated.ts`、テスト、SDK ファイルは�
 - **同期の確認**　CLI はプロジェクト内の Lean ソースと SDK 設定について、相対パスと改行を正規化した内容から SHA-256 を計算します。生成モジュールの読込時と実行ファイルの応答で照合します。長時間動くホストで再読込する場合は `closeLeanModels()` で接続を解放できます。
 - **JSON の境界**　文字列、真偽値、null、負のゼロを除く安全な整数、密な配列、通常のオブジェクトを扱います。小数や任意精度整数は契約で文字列などの表現を決めます。計画の余分なフィールドや数値の変換損失は失敗として扱います。通信エラーやモデルの不正な応答は検査環境のエラーとして扱います。
 - **実行環境**　Node.js の worker thread からビルド済み Lean プロセスと改行区切りの JSON で通信します。同期の `model` と `check` の呼び出し間でプロセスを再利用します。通信は 1 方向につき最大 8 MiB、ネストは最大 128 階層、1 要求の時間制限は 15 秒です。ブラウザ実行には対応していません。生成モジュールは対応する Lean プロジェクトと同じ場所で Vitest から読み込みます。
-- **プロジェクト構成**　0.1.0 は標準ライブラリだけを使います。SDK 管理下の `Main.lean`、`LeanOracles.lean`、`lean-toolchain`、`lake-manifest.json` が配布版から変更されている場合は停止します。`lakefile.toml` と `OracleSource.lean` は CLI がビルドのたびに生成します。プロジェクト内の `.lean` ファイルはすべて import されるので、`Channel/Status.lean` のように置くだけでモジュール `Channel.Status` になります。
+- **プロジェクト構成**　0.2.0 は標準ライブラリだけを使います。SDK 管理下の `Main.lean`、`LeanOracles.lean`、`lean-toolchain`、`lake-manifest.json` が配布版から変更されている場合は停止します。`lakefile.toml` と `OracleSource.lean` は CLI がビルドのたびに生成します。プロジェクト内の `.lean` ファイルはすべて import されるので、`Channel/Status.lean` のように置くだけでモジュール `Channel.Status` になります。
 
 ## エージェント用スキルとソース版
 
