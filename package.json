@@ -42,7 +42,10 @@
     "extractor/lake-manifest.json",
     "extractor/LICENSE.lean-atlas",
     "extractor/**/*.lean",
-    "lean",
+    "lean/*.toml",
+    "lean/lean-toolchain",
+    "lean/lake-manifest.json",
+    "lean/*.lean",
     "templates",
     "skills",
     "README.md"
